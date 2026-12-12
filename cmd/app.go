@@ -2,37 +2,32 @@ package main
 
 import (
 	"log"
+	"net"
 	"net/http"
-	"time"
 
-	"github.com/go-chi/chi/v5"
-	"github.com/go-chi/chi/v5/middleware"
+	"github.com/gin-gonic/gin"
 )
 
-func (app *application) mount() http.Handler {
-	r := chi.NewRouter()
+func (app *application) mountAndRun() error {
+	// gin.SetMode(gin.ReleaseMode)
 
-	r.Use(middleware.Logger)
+	r := gin.Default()
 
-	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
-		w.Write([]byte("mUvU\n"))
+	r.Use(gin.Logger())
+
+	r.GET("/", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/text", []byte("mUvU\n"))
 	})
 
-	return r
-}
+	r.SetTrustedProxies(app.config.trustedProxies)
 
-func (app *application) run(h http.Handler) error {
-	srv := http.Server{
-		Addr:         app.config.addr,
-		Handler:      h,
-		WriteTimeout: time.Second * 30,
-		ReadTimeout:  time.Second * 10,
-		IdleTimeout:  time.Minute,
+	listener, err := net.Listen("tcp", app.config.addr)
+	if err != nil {
+		return err
 	}
+	log.Printf("Listening at %s\n", listener.Addr())
 
-	log.Printf("listening at %s\n", app.config.addr)
-
-	return srv.ListenAndServe()
+	return r.RunListener(listener)
 }
 
 type application struct {
@@ -40,5 +35,6 @@ type application struct {
 }
 
 type config struct {
-	addr string
+	addr           string
+	trustedProxies []string
 }
