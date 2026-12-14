@@ -15,7 +15,7 @@ func (app *application) mountAndRun() error {
 
 	r.Use(gin.Logger())
 
-	r.GET("/", func(c *gin.Context) {
+	r.GET("/api", func(c *gin.Context) {
 		c.Data(http.StatusOK, "text/text", []byte("mUvU\n"))
 	})
 
