@@ -26,6 +26,7 @@
     "@vitejs/devtools-rolldown": "^0.8.3",
     "@vitejs/devtools-vite": "^0.8.3",
     "@vitejs/plugin-react": "^6.3.0",
+    "oxc-transform-react": "^0.156.0",
     "oxfmt": "^0.82.0",
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "^7.0.2009",
