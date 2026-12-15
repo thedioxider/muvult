@@ -1,33 +1,57 @@
 package main
 
 import (
+	"io/fs"
 	"log"
 	"net"
 	"net/http"
+	"strings"
 
+	"dev.diomentia.space/muvult/internal/components"
 	"github.com/gin-gonic/gin"
 )
 
-func (app *application) mountAndRun() error {
+func (app *application) mount() http.Handler {
+	mux := http.NewServeMux()
+
 	// gin.SetMode(gin.ReleaseMode)
 
-	r := gin.Default()
+	apiRouter := gin.Default()
+	apiRouter.SetTrustedProxies(app.config.trustedProxies)
+	apiRouter.Use(gin.Logger())
 
-	r.Use(gin.Logger())
+	api := apiRouter.Group("/api")
 
-	r.GET("/api", func(c *gin.Context) {
-		c.Data(http.StatusOK, "text/text", []byte("mUvU\n"))
+	api.GET("/", func(c *gin.Context) {
+		c.Data(http.StatusOK, "text/text", []byte("mUvU API!\n"))
 	})
 
-	r.SetTrustedProxies(app.config.trustedProxies)
+	mux.Handle("/api/", apiRouter)
 
+	if components.Frontend != nil {
+		frontendServer := http.FileServerFS(components.Frontend)
+		frontendHandler := func(w http.ResponseWriter, r *http.Request) {
+			name := strings.TrimPrefix(r.URL.Path, "/")
+			if _, err := fs.Stat(components.Frontend, name); err != nil {
+				http.ServeFileFS(w, r, components.Frontend, "index.html")
+				return
+			}
+			frontendServer.ServeHTTP(w, r)
+		}
+		mux.HandleFunc("/", frontendHandler)
+	}
+
+	return mux
+}
+
+func (app *application) run(h http.Handler) error {
 	listener, err := net.Listen("tcp", app.config.addr)
 	if err != nil {
 		return err
 	}
 	log.Printf("Listening at %s\n", listener.Addr())
 
-	return r.RunListener(listener)
+	return http.Serve(listener, h)
 }
 
 type application struct {

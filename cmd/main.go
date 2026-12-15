@@ -18,7 +18,7 @@ func main() {
 		config: cfg,
 	}
 
-	err := app.mountAndRun()
+	err := app.run(app.mount())
 	if err != nil {
 		log.Fatal(err)
 		os.Exit(1)

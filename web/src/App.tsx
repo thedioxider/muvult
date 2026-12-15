@@ -1,3 +1,3 @@
 export default function App() {
-  return <>mUvU</>;
+  return <>mUvU WEB!</>;
 }
