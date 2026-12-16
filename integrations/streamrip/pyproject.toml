@@ -1,0 +1,6 @@
+[project]
+name = "muvult-streamrip"
+version = "0.0.0"
+description = "Streamrip integration for muvult"
+requires-python = ">=3.10,<4.0"
+dependencies = ["streamrip==2.1.*"]
