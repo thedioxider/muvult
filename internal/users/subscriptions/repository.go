@@ -1,0 +1,13 @@
+package subscriptions
+
+import (
+	"context"
+	"uuid"
+)
+
+type Repo interface {
+	Create(ctx context.Context, s Subscription) error
+	Get(ctx context.Context, id uuid.UUID) (*Subscription, error)
+	Update(ctx context.Context, s Subscription) error
+	Delete(ctx context.Context, id uuid.UUID) error
+}

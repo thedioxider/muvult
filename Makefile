@@ -1,9 +1,15 @@
-.PHONY: all build web integrations/streamrip dev dev-frontend fmt lint clean
+.PHONY: all build generate web integrations/streamrip dev dev-frontend tidy fmt lint clean
 
 all: fmt lint build
 
-build: web integrations/streamrip
+build: deps generate web integrations/streamrip
 	go build -o out/muvult ./cmd
+
+deps:
+	go mod download
+
+generate: deps
+	go generate ./...
 
 web: web/node_modules/.stamp
 	cd web && npm run build
@@ -18,22 +24,24 @@ integrations/streamrip: integrations/streamrip/.venv/.stamp
 integrations/streamrip/.venv/.stamp: integrations/streamrip/pyproject.toml integrations/streamrip/uv.lock
 	cd integrations/streamrip && uv sync --locked
 
-dev: integrations/streamrip
+dev: deps generate integrations/streamrip
 	go run -tags "dev" ./cmd
 
-dev-frontend: integrations/streamrip web
+dev-frontend: deps generate integrations/streamrip web
 	go run -tags "dev frontend" ./cmd
 
-fmt: integrations/streamrip/.venv/.stamp web/node_modules/.stamp
+tidy: deps fmt lint
+
+fmt: deps generate integrations/streamrip/.venv/.stamp web/node_modules/.stamp
 	go mod tidy
 	go fmt ./...
 	cd integrations/streamrip && uv run ruff format
 	cd web && npm run format
 
-lint: integrations/streamrip/.venv/.stamp web/node_modules/.stamp
+lint: deps generate integrations/streamrip/.venv/.stamp web/node_modules/.stamp
 	go vet ./...
 	cd integrations/streamrip && uv run ruff check
 	cd web && npm run lint
 
 clean:
-	rm -r ./out/ ./web/dist/ ./integrations/streamrip/build/ ./integrations/streamrip/dist/
+	rm -r ./internal/database/sqlite/generated/ ./out/ ./web/dist/ ./integrations/streamrip/build/ ./integrations/streamrip/dist/

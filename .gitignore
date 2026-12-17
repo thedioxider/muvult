@@ -6,6 +6,9 @@
 *.dylib
 out/
 
+# Generated code
+**/generated/
+
 # Test binary, built with `go test -c`
 *.test
 
