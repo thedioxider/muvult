@@ -9,6 +9,9 @@ out/
 # Generated code
 **/generated/
 
+# Data stored at runtime
+data/
+
 # Test binary, built with `go test -c`
 *.test
 

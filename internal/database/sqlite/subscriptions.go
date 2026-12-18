@@ -76,22 +76,19 @@ func (repo *subscriptionsRepo) Delete(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
-func newClient(name provider.Name, data []byte) (client provider.Client, err error) {
+func newClient(name provider.Name, data []byte) (provider.Client, error) {
 	switch name {
 	case provider.Deezer:
 		var credentials deezer.Credentials
-		err = json.Unmarshal(data, &credentials)
+		err := json.Unmarshal(data, &credentials)
 		if err != nil {
-			return
+			return nil, err
 		}
-		client, err = deezer.NewClient(credentials)
-		if err != nil {
-			return
-		}
-	}
 
-	err = fmt.Errorf("no such provider: %s", name)
-	return
+		return deezer.NewClient(credentials)
+	default:
+		return nil, fmt.Errorf("no such provider: %s", name)
+	}
 }
 
 var _ subscriptions.Repo = (*subscriptionsRepo)(nil)

@@ -4,10 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"embed"
+	"errors"
 	"io/fs"
 
-	"dev.diomentia.space/muvult/internal/database"
 	"dev.diomentia.space/muvult/internal/database/sqlite/generated"
+	"dev.diomentia.space/muvult/internal/defaults"
 	"dev.diomentia.space/muvult/internal/users/subscriptions"
 	"github.com/pressly/goose/v3"
 	_ "modernc.org/sqlite"
@@ -33,9 +34,10 @@ func Open(ctx context.Context, dsn string) (*Database, error) {
 
 	conn.SetMaxOpenConns(1)
 
-	if err := conn.PingContext(ctx); err != nil {
-		conn.Close()
-		return nil, err
+	pingCtx, cancel := context.WithTimeout(ctx, defaults.DBPingTimeout)
+	defer cancel()
+	if err := conn.PingContext(pingCtx); err != nil {
+		return nil, errors.Join(err, conn.Close())
 	}
 
 	queries := generated.New(conn)
@@ -45,7 +47,10 @@ func Open(ctx context.Context, dsn string) (*Database, error) {
 		subscriptionsRepo{queries},
 	}
 
-	db.migrate(ctx)
+	err = db.migrate(ctx)
+	if err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
 
 	return &db, nil
 }
@@ -69,4 +74,6 @@ func (db *Database) migrate(ctx context.Context) error {
 	return err
 }
 
-var _ database.Database = (*Database)(nil)
+func (db *Database) Close() error {
+	return db.conn.Close()
+}

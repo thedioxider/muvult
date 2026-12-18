@@ -1,10 +1,6 @@
 package deezer
 
-import (
-	"errors"
-
-	"dev.diomentia.space/muvult/internal/music/provider"
-)
+import "errors"
 
 type Credentials struct {
 	ARL string `json:"arl"`
@@ -35,5 +31,3 @@ func NewClient(c Credentials) (*Client, error) {
 func (c *Client) Credentials() any {
 	return &c.credentials
 }
-
-var _ provider.Client = (*Client)(nil)

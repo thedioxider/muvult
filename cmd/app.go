@@ -8,16 +8,22 @@ import (
 	"strings"
 
 	"dev.diomentia.space/muvult/internal/components"
+	"dev.diomentia.space/muvult/internal/database"
 	"github.com/gin-gonic/gin"
 )
 
-func (app *application) mount() http.Handler {
+func (app *application) mount() (http.Handler, error) {
 	mux := http.NewServeMux()
 
 	// gin.SetMode(gin.ReleaseMode)
 
 	apiRouter := gin.Default()
-	apiRouter.SetTrustedProxies(app.config.trustedProxies)
+
+	err := apiRouter.SetTrustedProxies(app.config.trustedProxies)
+	if err != nil {
+		return nil, err
+	}
+
 	apiRouter.Use(gin.Logger())
 
 	api := apiRouter.Group("/api")
@@ -41,10 +47,10 @@ func (app *application) mount() http.Handler {
 		mux.HandleFunc("/", frontendHandler)
 	}
 
-	return mux
+	return mux, nil
 }
 
-func (app *application) run(h http.Handler) error {
+func (app *application) serve(h http.Handler) error {
 	listener, err := net.Listen("tcp", app.config.addr)
 	if err != nil {
 		return err
@@ -56,9 +62,16 @@ func (app *application) run(h http.Handler) error {
 
 type application struct {
 	config config
+	db     database.Database
 }
 
 type config struct {
 	addr           string
 	trustedProxies []string
+	database       databaseConfig
+}
+
+type databaseConfig struct {
+	kind database.Kind
+	dsn  string
 }
