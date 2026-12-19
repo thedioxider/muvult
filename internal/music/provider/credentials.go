@@ -14,10 +14,10 @@ type Credentials interface {
 
 type CredentialsFactory func() Credentials
 
-var Providers = make(map[Name]CredentialsFactory)
+var CredentialsRegistry = make(map[Name]CredentialsFactory)
 
 func UnmarshalCredentials(name Name, raw []byte) (Credentials, error) {
-	factory, ok := Providers[name]
+	factory, ok := CredentialsRegistry[name]
 	if !ok {
 		return nil, fmt.Errorf("%w: %s", ErrCredentialsFactoryMissing, name)
 	}

@@ -66,7 +66,7 @@ func (c Credentials) NewClient() (provider.Client, error) {
 }
 
 func init() {
-	provider.Providers[provider.Deezer] = func() provider.Credentials {
+	provider.CredentialsRegistry[provider.Deezer] = func() provider.Credentials {
 		return &Credentials{}
 	}
 }
