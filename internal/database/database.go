@@ -2,24 +2,33 @@ package database
 
 import (
 	"context"
-	"fmt"
 
-	"dev.diomentia.space/muvult/internal/database/sqlite"
 	"dev.diomentia.space/muvult/internal/users/subscriptions"
 )
 
 //go:generate go tool sqlc generate
 
 type Database interface {
+	Open(ctx context.Context, dsn string) error
 	Close() error
-	Subscriptions() subscriptions.Repository
+	Subscriptions() (subscriptions.Repository, error)
 }
 
+type DatabaseFactory func() Database
+
+var DatabaseRegistry = make(map[Kind]DatabaseFactory)
+
 func Open(ctx context.Context, kind Kind, dsn string) (Database, error) {
-	switch kind {
-	case SQLite:
-		return sqlite.Open(ctx, dsn)
-	default:
-		return nil, fmt.Errorf("couldn't open database of kind %s", kind)
+	factory, ok := DatabaseRegistry[kind]
+	if !ok {
+		return nil, NewErrFactoryMissing(kind)
 	}
+
+	db := factory()
+
+	if err := db.Open(ctx, dsn); err != nil {
+		return nil, err
+	}
+
+	return db, nil
 }

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"io/fs"
 
+	"dev.diomentia.space/muvult/internal/database"
 	"dev.diomentia.space/muvult/internal/database/sqlite/generated"
 	"dev.diomentia.space/muvult/internal/defaults"
 	"dev.diomentia.space/muvult/internal/users/subscriptions"
@@ -19,17 +20,25 @@ var migrations embed.FS
 
 type Database struct {
 	conn          *sql.DB
-	subscriptions subscriptionsRepository
+	subscriptions *subscriptionsRepository
 }
 
-func (db *Database) Subscriptions() subscriptions.Repository {
-	return &db.subscriptions
+func (db *Database) Subscriptions() (subscriptions.Repository, error) {
+	if db.subscriptions == nil {
+		return nil, database.ErrNotOpen
+	}
+
+	return db.subscriptions, nil
 }
 
-func Open(ctx context.Context, dsn string) (*Database, error) {
+func (db *Database) Open(ctx context.Context, dsn string) error {
+	if db.conn != nil {
+		return database.ErrAlreadyOpen
+	}
+
 	conn, err := sql.Open("sqlite", dsn)
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	conn.SetMaxOpenConns(1)
@@ -37,25 +46,23 @@ func Open(ctx context.Context, dsn string) (*Database, error) {
 	pingCtx, cancel := context.WithTimeout(ctx, defaults.DBPingTimeout)
 	defer cancel()
 	if err := conn.PingContext(pingCtx); err != nil {
-		return nil, errors.Join(err, conn.Close())
+		return errors.Join(err, conn.Close())
+	}
+
+	err = migrate(ctx, conn)
+	if err != nil {
+		return errors.Join(err, db.Close())
 	}
 
 	queries := generated.New(conn)
 
-	db := Database{
-		conn,
-		subscriptionsRepository{queries},
-	}
+	db.conn = conn
+	db.subscriptions = &subscriptionsRepository{queries}
 
-	err = db.migrate(ctx)
-	if err != nil {
-		return nil, errors.Join(err, db.Close())
-	}
-
-	return &db, nil
+	return nil
 }
 
-func (db *Database) migrate(ctx context.Context) error {
+func migrate(ctx context.Context, conn *sql.DB) error {
 	files, err := fs.Sub(migrations, "migrations")
 	if err != nil {
 		return err
@@ -63,7 +70,7 @@ func (db *Database) migrate(ctx context.Context) error {
 
 	provider, err := goose.NewProvider(
 		goose.DialectSQLite3,
-		db.conn,
+		conn,
 		files,
 	)
 	if err != nil {
@@ -75,5 +82,18 @@ func (db *Database) migrate(ctx context.Context) error {
 }
 
 func (db *Database) Close() error {
-	return db.conn.Close()
+	if db.conn == nil {
+		return nil
+	}
+
+	err := db.conn.Close()
+	db.conn = nil
+	db.subscriptions = nil
+	return err
+}
+
+func init() {
+	database.DatabaseRegistry[database.SQLite] = func() database.Database {
+		return &Database{}
+	}
 }

@@ -12,14 +12,29 @@ import (
 	"github.com/gin-gonic/gin"
 )
 
-func (s *Server) registerAPI(router *gin.RouterGroup) {
-	router.GET("/", func(c *gin.Context) {
+func (s *Server) registerAPI(router *gin.RouterGroup) error {
+	router.GET("", func(c *gin.Context) {
 		c.String(http.StatusOK, "mUvU API!\n")
 	})
 
-	subscriptionsService := subscriptions.NewService(s.DB.Subscriptions())
-	subscriptionsHandler := subscriptions.NewHandler(subscriptionsService)
-	subscriptionsHandler.RegisterRoutes(router.Group("/subscription"))
+	if err := s.registerSubscriptions(router.Group("/subscription")); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (s *Server) registerSubscriptions(router *gin.RouterGroup) error {
+	repo, err := s.DB.Subscriptions()
+	if err != nil {
+		return err
+	}
+
+	service := subscriptions.NewService(repo)
+	handler := subscriptions.NewHandler(service)
+	handler.RegisterRoutes(router)
+
+	return nil
 }
 
 func frontendHandler() http.HandlerFunc {

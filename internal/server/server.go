@@ -29,7 +29,9 @@ func (s *Server) Mount() error {
 		return err
 	}
 
-	s.registerAPI(apiRouter.Group("/api"))
+	if err := s.registerAPI(apiRouter.Group("/api")); err != nil {
+		return err
+	}
 
 	mux.Handle("/api/", apiRouter)
 
