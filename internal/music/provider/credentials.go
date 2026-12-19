@@ -1,9 +1,6 @@
 package provider
 
-import (
-	"encoding/json/v2"
-	"fmt"
-)
+import "encoding/json/v2"
 
 type Credentials interface {
 	Provider() Name
@@ -19,7 +16,7 @@ var CredentialsRegistry = make(map[Name]CredentialsFactory)
 func UnmarshalCredentials(name Name, raw []byte) (Credentials, error) {
 	factory, ok := CredentialsRegistry[name]
 	if !ok {
-		return nil, fmt.Errorf("%w: %s", ErrCredentialsFactoryMissing, name)
+		return nil, NewErrCredentialsFactoryMissing(name)
 	}
 
 	creds := factory()
