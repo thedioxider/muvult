@@ -1,9 +1,11 @@
 .PHONY: all build generate web integrations/streamrip dev dev-frontend tidy fmt lint clean
 
+MAIN_PACKAGE := ./cmd/muvult
+
 all: fmt lint build
 
 build: deps generate web integrations/streamrip
-	go build -o out/muvult ./cmd
+	go build -o out/muvult $(MAIN_PACKAGE)
 
 deps:
 	go mod download
@@ -25,10 +27,10 @@ integrations/streamrip/.venv/.stamp: integrations/streamrip/pyproject.toml integ
 	cd integrations/streamrip && uv sync --locked
 
 dev: deps generate integrations/streamrip
-	go run -tags "dev" ./cmd
+	go run -tags "dev" $(MAIN_PACKAGE)
 
 dev-frontend: deps generate integrations/streamrip web
-	go run -tags "dev frontend" ./cmd
+	go run -tags "dev frontend" $(MAIN_PACKAGE)
 
 tidy: deps fmt lint
 
