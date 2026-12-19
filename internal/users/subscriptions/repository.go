@@ -5,7 +5,7 @@ import (
 	"uuid"
 )
 
-type Repo interface {
+type Repository interface {
 	Create(ctx context.Context, s Subscription) error
 	Get(ctx context.Context, id uuid.UUID) (*Subscription, error)
 	Update(ctx context.Context, s Subscription) error

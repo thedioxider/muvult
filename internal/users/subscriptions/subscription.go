@@ -7,8 +7,7 @@ import (
 )
 
 type Subscription struct {
-	ID       uuid.UUID
-	Name     string
-	Provider provider.Name
-	Client   provider.Client `json:"-"`
+	ID          uuid.UUID
+	Name        Name
+	Credentials provider.Credentials
 }

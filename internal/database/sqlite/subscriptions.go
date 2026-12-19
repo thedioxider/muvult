@@ -3,37 +3,34 @@ package sqlite
 import (
 	"context"
 	"database/sql"
-	"encoding/json/v2"
 	"errors"
-	"fmt"
 	"uuid"
 
 	"dev.diomentia.space/muvult/internal/database/sqlite/generated"
 	"dev.diomentia.space/muvult/internal/music/provider"
-	"dev.diomentia.space/muvult/internal/music/provider/deezer"
 	"dev.diomentia.space/muvult/internal/users/subscriptions"
 )
 
-type subscriptionsRepo struct {
+type subscriptionsRepository struct {
 	queries *generated.Queries
 }
 
-func (repo *subscriptionsRepo) Create(ctx context.Context, s subscriptions.Subscription) error {
-	creds, err := json.Marshal(s.Client.Credentials())
+func (repo *subscriptionsRepository) Create(ctx context.Context, s subscriptions.Subscription) error {
+	creds, err := s.Credentials.MarshalJSON()
 	if err != nil {
 		return err
 	}
 
 	err = repo.queries.CreateSubscription(ctx, generated.CreateSubscriptionParams{
 		ID:          s.ID.String(),
-		Name:        s.Name,
-		Provider:    string(s.Provider),
+		Name:        s.Name.String(),
+		Provider:    string(s.Credentials.Provider()),
 		Credentials: creds,
 	})
 	return err
 }
 
-func (repo *subscriptionsRepo) Get(ctx context.Context, id uuid.UUID) (*subscriptions.Subscription, error) {
+func (repo *subscriptionsRepository) Get(ctx context.Context, id uuid.UUID) (*subscriptions.Subscription, error) {
 	sub, err := repo.queries.GetSubscription(ctx, id.String())
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -42,53 +39,45 @@ func (repo *subscriptionsRepo) Get(ctx context.Context, id uuid.UUID) (*subscrip
 		return nil, err
 	}
 
-	providerName := provider.Name(sub.Provider)
+	providerName, err := provider.ParseName(sub.Provider)
+	if err != nil {
+		return nil, err
+	}
 
-	client, err := newClient(providerName, sub.Credentials)
+	creds, err := provider.UnmarshalCredentials(providerName, sub.Credentials)
+	if err != nil {
+		return nil, err
+	}
+
+	name, err := subscriptions.NewName(sub.Name)
 	if err != nil {
 		return nil, err
 	}
 
 	return &subscriptions.Subscription{
-		ID:       id,
-		Name:     sub.Name,
-		Provider: providerName,
-		Client:   client,
+		ID:          id,
+		Name:        name,
+		Credentials: creds,
 	}, nil
 }
 
-func (repo *subscriptionsRepo) Update(ctx context.Context, s subscriptions.Subscription) error {
-	creds, err := json.Marshal(s.Client.Credentials())
+func (repo *subscriptionsRepository) Update(ctx context.Context, s subscriptions.Subscription) error {
+	creds, err := s.Credentials.MarshalJSON()
 	if err != nil {
 		return err
 	}
 
 	_, err = repo.queries.UpdateSubscription(ctx, generated.UpdateSubscriptionParams{
 		ID:          s.ID.String(),
-		Name:        s.Name,
+		Name:        s.Name.String(),
 		Credentials: creds,
 	})
 	return err
 }
 
-func (repo *subscriptionsRepo) Delete(ctx context.Context, id uuid.UUID) error {
+func (repo *subscriptionsRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	_, err := repo.queries.DeleteSubscription(ctx, id.String())
 	return err
 }
 
-func newClient(name provider.Name, data []byte) (provider.Client, error) {
-	switch name {
-	case provider.Deezer:
-		var credentials deezer.Credentials
-		err := json.Unmarshal(data, &credentials)
-		if err != nil {
-			return nil, err
-		}
-
-		return deezer.NewClient(credentials)
-	default:
-		return nil, fmt.Errorf("no such provider: %s", name)
-	}
-}
-
-var _ subscriptions.Repo = (*subscriptionsRepo)(nil)
+var _ subscriptions.Repository = (*subscriptionsRepository)(nil)

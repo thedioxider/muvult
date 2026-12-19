@@ -9,13 +9,12 @@ import (
 
 	"dev.diomentia.space/muvult/internal/components"
 	"dev.diomentia.space/muvult/internal/database"
+	"dev.diomentia.space/muvult/internal/users/subscriptions"
 	"github.com/gin-gonic/gin"
 )
 
 func (app *application) mount() (http.Handler, error) {
 	mux := http.NewServeMux()
-
-	// gin.SetMode(gin.ReleaseMode)
 
 	apiRouter := gin.Default()
 
@@ -24,13 +23,13 @@ func (app *application) mount() (http.Handler, error) {
 		return nil, err
 	}
 
-	apiRouter.Use(gin.Logger())
-
 	api := apiRouter.Group("/api")
 
 	api.GET("/", func(c *gin.Context) {
 		c.Data(http.StatusOK, "text/text", []byte("mUvU API!\n"))
 	})
+
+	subscriptions.NewHandler(subscriptions.NewService(app.db.Subscriptions())).RegisterRoutes(api.Group("/subscription"))
 
 	mux.Handle("/api/", apiRouter)
 

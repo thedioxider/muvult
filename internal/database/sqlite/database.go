@@ -19,10 +19,10 @@ var migrations embed.FS
 
 type Database struct {
 	conn          *sql.DB
-	subscriptions subscriptionsRepo
+	subscriptions subscriptionsRepository
 }
 
-func (db *Database) Subscriptions() subscriptions.Repo {
+func (db *Database) Subscriptions() subscriptions.Repository {
 	return &db.subscriptions
 }
 
@@ -44,7 +44,7 @@ func Open(ctx context.Context, dsn string) (*Database, error) {
 
 	db := Database{
 		conn,
-		subscriptionsRepo{queries},
+		subscriptionsRepository{queries},
 	}
 
 	err = db.migrate(ctx)

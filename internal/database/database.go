@@ -12,7 +12,7 @@ import (
 
 type Database interface {
 	Close() error
-	Subscriptions() subscriptions.Repo
+	Subscriptions() subscriptions.Repository
 }
 
 func Open(ctx context.Context, kind Kind, dsn string) (Database, error) {
