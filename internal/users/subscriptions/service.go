@@ -16,6 +16,7 @@ func NewService(repo Repository) *Service {
 }
 
 func (s *Service) Create(ctx context.Context, name Name, credentials provider.Credentials) error {
+	// TODO: Forbid subscriptions with duplicate credentials
 	return s.repo.Create(ctx, Subscription{uuid.NewV7(), name, credentials})
 }
 
