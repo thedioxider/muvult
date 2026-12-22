@@ -31,7 +31,7 @@ func (repo *subscriptionsRepository) Create(ctx context.Context, s subscriptions
 }
 
 func (repo *subscriptionsRepository) Get(ctx context.Context, id uuid.UUID) (*subscriptions.Subscription, error) {
-	sub, err := repo.queries.GetSubscription(ctx, id.String())
+	rawSub, err := repo.queries.GetSubscription(ctx, id.String())
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, nil
@@ -39,26 +39,30 @@ func (repo *subscriptionsRepository) Get(ctx context.Context, id uuid.UUID) (*su
 		return nil, err
 	}
 
-	providerName, err := provider.ParseName(sub.Provider)
+	sub, err := parseSubscription(rawSub)
 	if err != nil {
 		return nil, err
 	}
 
-	creds, err := provider.UnmarshalCredentials(providerName, sub.Credentials)
+	return sub, nil
+}
+
+func (repo *subscriptionsRepository) List(ctx context.Context) ([]subscriptions.Subscription, error) {
+	rawSubs, err := repo.queries.ListSubscriptions(ctx)
 	if err != nil {
 		return nil, err
 	}
 
-	name, err := subscriptions.NewName(sub.Name)
-	if err != nil {
-		return nil, err
+	subs := make([]subscriptions.Subscription, len(rawSubs))
+	for i, rawSub := range rawSubs {
+		sub, err := parseSubscription(rawSub)
+		if err != nil {
+			return nil, err
+		}
+		subs[i] = *sub
 	}
 
-	return &subscriptions.Subscription{
-		ID:          id,
-		Name:        name,
-		Credentials: creds,
-	}, nil
+	return subs, nil
 }
 
 func (repo *subscriptionsRepository) Update(ctx context.Context, s subscriptions.Subscription) error {
@@ -75,9 +79,35 @@ func (repo *subscriptionsRepository) Update(ctx context.Context, s subscriptions
 	return err
 }
 
-func (repo *subscriptionsRepository) Delete(ctx context.Context, id uuid.UUID) error {
-	_, err := repo.queries.DeleteSubscription(ctx, id.String())
-	return err
+func (repo *subscriptionsRepository) Delete(ctx context.Context, id uuid.UUID) (bool, error) {
+	n, err := repo.queries.DeleteSubscription(ctx, id.String())
+	return n > 0, err
 }
 
-var _ subscriptions.Repository = (*subscriptionsRepository)(nil)
+func parseSubscription(raw generated.Subscription) (*subscriptions.Subscription, error) {
+	id, err := uuid.Parse(raw.ID)
+	if err != nil {
+		return nil, err
+	}
+
+	providerName, err := provider.ParseName(raw.Provider)
+	if err != nil {
+		return nil, err
+	}
+
+	creds, err := provider.UnmarshalCredentials(providerName, raw.Credentials)
+	if err != nil {
+		return nil, err
+	}
+
+	name, err := subscriptions.NewName(raw.Name)
+	if err != nil {
+		return nil, err
+	}
+
+	return &subscriptions.Subscription{
+		ID:          id,
+		Name:        name,
+		Credentials: creds,
+	}, nil
+}

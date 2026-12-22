@@ -33,9 +33,11 @@ func (s *Server) Mount() error {
 		return err
 	}
 
+	mux.Handle("/api", apiRouter)
 	mux.Handle("/api/", apiRouter)
 
 	if frontend := frontendHandler(); frontend != nil {
+		mux.Handle("", frontend)
 		mux.Handle("/", frontend)
 	}
 

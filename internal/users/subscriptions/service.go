@@ -23,6 +23,10 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Subscription, error) 
 	return s.repo.Get(ctx, id)
 }
 
+func (s *Service) List(ctx context.Context) ([]Subscription, error) {
+	return s.repo.List(ctx)
+}
+
 func (s *Service) Delete(ctx context.Context, id uuid.UUID) (bool, error) {
 	return s.repo.Delete(ctx, id)
 }

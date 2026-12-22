@@ -23,6 +23,7 @@ func NewHandler(service *Service) *Handler {
 func (h *Handler) RegisterRoutes(router *gin.RouterGroup) {
 	router.POST("", h.create)
 	router.GET("/:id", h.get)
+	router.GET("", h.list)
 	router.DELETE("/:id", h.delete)
 }
 
@@ -89,6 +90,27 @@ func (h *Handler) get(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, dto)
+}
+
+func (h *Handler) list(c *gin.Context) {
+	subs, err := h.service.List(c.Request.Context())
+	if err != nil {
+		response.ServerError(c, "")
+		c.Error(err)
+		return
+	}
+
+	dtos := make([]subscriptionDTO, len(subs))
+	for i, sub := range subs {
+		dtos[i], err = sub.toDTO()
+		if err != nil {
+			response.ServerError(c, "")
+			c.Error(err)
+			return
+		}
+	}
+
+	c.JSON(http.StatusOK, dtos)
 }
 
 func (h *Handler) delete(c *gin.Context) {
