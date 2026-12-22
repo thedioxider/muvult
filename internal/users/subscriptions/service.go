@@ -18,3 +18,11 @@ func NewService(repo Repository) *Service {
 func (s *Service) Create(ctx context.Context, name Name, credentials provider.Credentials) error {
 	return s.repo.Create(ctx, Subscription{uuid.NewV7(), name, credentials})
 }
+
+func (s *Service) Get(ctx context.Context, id uuid.UUID) (*Subscription, error) {
+	return s.repo.Get(ctx, id)
+}
+
+func (s *Service) Delete(ctx context.Context, id uuid.UUID) (bool, error) {
+	return s.repo.Delete(ctx, id)
+}
