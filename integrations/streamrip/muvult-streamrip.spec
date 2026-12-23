@@ -1,6 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 
-a = Analysis(["main.py"])
+a = Analysis(["src/main.py"])
 
 pyz = PYZ(a.pure)
 
