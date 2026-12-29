@@ -4,6 +4,7 @@ package components
 
 import (
 	"io/fs"
+	"log"
 
 	"dev.diomentia.space/muvult/web"
 )
@@ -11,7 +12,7 @@ import (
 func init() {
 	frontend, err := fs.Sub(web.Frontend, "dist")
 	if err != nil {
-		panic(err)
+		log.Fatal(err)
 	}
 	Frontend = frontend
 }

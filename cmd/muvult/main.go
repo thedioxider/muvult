@@ -9,6 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"dev.diomentia.space/muvult/internal/components"
 	"dev.diomentia.space/muvult/internal/database"
 	"dev.diomentia.space/muvult/internal/server"
 	"dev.diomentia.space/muvult/internal/server/config"
@@ -22,6 +23,8 @@ func main() {
 }
 
 func run() (err error) {
+	defer components.Cleanup()
+
 	appCtx, stop := signal.NotifyContext(
 		context.Background(),
 		os.Interrupt,
