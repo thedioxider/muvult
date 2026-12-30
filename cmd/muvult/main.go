@@ -11,6 +11,7 @@ import (
 
 	"dev.diomentia.space/muvult/internal/components"
 	"dev.diomentia.space/muvult/internal/database"
+	"dev.diomentia.space/muvult/internal/music/downloader/streamrip"
 	"dev.diomentia.space/muvult/internal/server"
 	"dev.diomentia.space/muvult/internal/server/config"
 )
@@ -24,6 +25,17 @@ func main() {
 
 func run() (err error) {
 	defer components.Cleanup()
+
+	streamripWorker := streamrip.Worker{}
+	if err := streamripWorker.Create(); err != nil {
+		return err
+	}
+
+	text, err := streamripWorker.Call("streamrip mUvU!!")
+	if err != nil {
+		return err
+	}
+	fmt.Println(text)
 
 	appCtx, stop := signal.NotifyContext(
 		context.Background(),
