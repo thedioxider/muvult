@@ -166,6 +166,7 @@ func (p *workerProcess) readResponses(decoder *jsontext.Decoder) {
 		var response struct {
 			ID     *int           `json:"id"`
 			Result jsontext.Value `json:"result"`
+			Error  string         `json:"error"`
 		}
 
 		err := json.UnmarshalDecode(decoder, &response)
@@ -193,7 +194,12 @@ func (p *workerProcess) readResponses(decoder *jsontext.Decoder) {
 		p.mu.Unlock()
 
 		if ok {
-			reply <- workerReply{result: response.Result}
+			var responseErr error
+			if response.Error != "" {
+				responseErr = errors.New(response.Error)
+			}
+
+			reply <- workerReply{result: response.Result, err: responseErr}
 		}
 	}
 }
